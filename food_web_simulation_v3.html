@@ -1,0 +1,654 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+#app{padding:12px 0;}
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+.header{margin-bottom:14px;}
+.title{font-size:18px;font-weight:500;color:var(--color-text-primary);}
+.subtitle{font-size:13px;color:var(--color-text-secondary);margin-top:3px;}
+.layout{display:grid;grid-template-columns:1fr 280px;gap:12px;}
+.canvas-wrap{position:relative;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);background:var(--color-background-secondary);overflow:hidden;}
+#webCanvas{display:block;width:100%;height:420px;}
+.panel{display:flex;flex-direction:column;gap:10px;}
+.info-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px;}
+.info-card h3{font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;}
+.species-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.sp-btn{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);cursor:pointer;background:var(--color-background-primary);transition:all 0.15s;font-size:12px;color:var(--color-text-primary);}
+.sp-btn:hover{background:var(--color-background-secondary);border-color:var(--color-border-secondary);}
+.sp-btn.selected{border-color:var(--color-border-info);background:var(--color-background-info);color:var(--color-text-info);}
+.sp-btn.extinct{opacity:0.4;text-decoration:line-through;cursor:not-allowed;}
+.sp-emoji{font-size:16px;line-height:1;}
+.effect-list{display:flex;flex-direction:column;gap:5px;}
+.effect-item{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:var(--border-radius-md);font-size:12px;}
+.effect-item.boom{background:var(--color-background-success);color:var(--color-text-success);border:0.5px solid var(--color-border-success);}
+.effect-item.bust{background:var(--color-background-danger);color:var(--color-text-danger);border:0.5px solid var(--color-border-danger);}
+.effect-item.warn{background:var(--color-background-warning);color:var(--color-text-warning);border:0.5px solid var(--color-border-warning);}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap;}
+.btn{padding:7px 14px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:13px;cursor:pointer;background:var(--color-background-primary);color:var(--color-text-primary);transition:all 0.15s;display:flex;align-items:center;gap:5px;}
+.btn:hover{background:var(--color-background-secondary);}
+.btn:disabled{opacity:0.4;cursor:not-allowed;}
+.btn.danger{color:var(--color-text-danger);border-color:var(--color-border-danger);}
+.btn.danger:hover:not(:disabled){background:var(--color-background-danger);}
+.btn.info{color:var(--color-text-info);border-color:var(--color-border-info);}
+.btn.info:hover:not(:disabled){background:var(--color-background-info);}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--color-text-secondary);}
+.leg-item{display:flex;align-items:center;gap:4px;}
+.leg-dot{width:10px;height:10px;border-radius:50%;}
+.empty-msg{font-size:12px;color:var(--color-text-tertiary);padding:6px 0;}
+.pop-bar{height:5px;border-radius:3px;background:var(--color-border-tertiary);overflow:hidden;margin-bottom:5px;}
+.pop-fill{height:100%;border-radius:3px;}
+.trophic-label{font-size:11px;font-weight:500;color:var(--color-text-secondary);padding:2px 0 4px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:4px;}
+.impact-legend{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;}
+.impact-leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-secondary);}
+.impact-swatch{width:14px;height:14px;border-radius:3px;border:2.5px solid;}
+.sel-chips{display:flex;flex-wrap:wrap;gap:4px;min-height:22px;}
+.sel-chip{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--color-background-info);color:var(--color-text-info);border:0.5px solid var(--color-border-info);font-size:11px;}
+.sel-chip-remove{cursor:pointer;opacity:0.6;font-size:13px;line-height:1;}
+.sel-chip-remove:hover{opacity:1;}
+.report-overlay{margin-top:12px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;}
+.report-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);}
+.report-header-left{display:flex;align-items:center;gap:8px;}
+.report-title{font-size:14px;font-weight:500;color:var(--color-text-primary);}
+.report-meta{font-size:12px;color:var(--color-text-secondary);}
+.report-actions{display:flex;gap:6px;}
+.report-body{padding:16px;background:var(--color-background-primary);}
+.report-section{margin-bottom:16px;}
+.report-section:last-child{margin-bottom:0;}
+.report-section-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;padding-bottom:4px;border-bottom:0.5px solid var(--color-border-tertiary);}
+.report-summary{font-size:13px;color:var(--color-text-primary);line-height:1.6;padding:10px 12px;background:var(--color-background-secondary);border-left:2px solid var(--color-border-secondary);border-radius:0;}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.stat-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px;text-align:center;}
+.stat-num{font-size:22px;font-weight:500;color:var(--color-text-primary);}
+.stat-label{font-size:11px;color:var(--color-text-secondary);margin-top:2px;}
+.report-table{width:100%;border-collapse:collapse;font-size:12px;}
+.report-table th{text-align:left;padding:6px 8px;font-weight:500;color:var(--color-text-secondary);border-bottom:0.5px solid var(--color-border-tertiary);}
+.report-table td{padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary);vertical-align:middle;}
+.report-table tr:last-child td{border-bottom:none;}
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:500;}
+.badge.up{background:var(--color-background-success);color:var(--color-text-success);}
+.badge.down{background:var(--color-background-danger);color:var(--color-text-danger);}
+.badge.warn{background:var(--color-background-warning);color:var(--color-text-warning);}
+.badge.neutral{background:var(--color-background-secondary);color:var(--color-text-secondary);}
+.cascade-item{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px;}
+.cascade-item:last-child{border-bottom:none;}
+.cascade-step{font-size:11px;font-weight:500;color:var(--color-text-tertiary);min-width:36px;}
+.risk-badge{display:inline-block;padding:3px 10px;border-radius:var(--border-radius-md);font-size:12px;font-weight:500;}
+.risk-high{background:var(--color-background-danger);color:var(--color-text-danger);border:0.5px solid var(--color-border-danger);}
+.risk-mid{background:var(--color-background-warning);color:var(--color-text-warning);border:0.5px solid var(--color-border-warning);}
+.risk-low{background:var(--color-background-success);color:var(--color-text-success);border:0.5px solid var(--color-border-success);}
+.history-list{display:flex;flex-direction:column;gap:4px;max-height:80px;overflow-y:auto;}
+.history-item{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:4px 8px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);}
+</style>
+
+<div id="app">
+<h2 class="sr-only">먹이그물 시뮬레이션 — 여러 생물을 선택하고 영향 가중치를 시각화합니다</h2>
+<div class="header">
+  <div class="title">먹이그물 시뮬레이션</div>
+  <div class="subtitle">여러 생물을 선택해 복합 영향을 분석하고, 제거 버튼으로 생태계 변화를 관찰하세요</div>
+</div>
+<div class="layout">
+  <div>
+    <div class="canvas-wrap"><canvas id="webCanvas"></canvas></div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+      <div class="legend" id="legend"></div>
+      <div class="impact-legend">
+        <div class="impact-leg-item"><div class="impact-swatch" style="border-color:#EF9F27"></div><span>낮은 영향</span></div>
+        <div class="impact-leg-item"><div class="impact-swatch" style="border-color:#D85A30"></div><span>중간 영향</span></div>
+        <div class="impact-leg-item"><div class="impact-swatch" style="border-color:#E24B4A"></div><span>높은 영향</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="info-card">
+      <h3>생물 목록 <span style="font-weight:400;color:var(--color-text-tertiary)">(복수 선택 가능)</span></h3>
+      <div style="margin-bottom:8px"><div class="trophic-label">생산자</div><div class="species-grid" id="grid-producer"></div></div>
+      <div style="margin-bottom:8px"><div class="trophic-label">1차 소비자</div><div class="species-grid" id="grid-primary"></div></div>
+      <div style="margin-bottom:8px"><div class="trophic-label">2차 소비자</div><div class="species-grid" id="grid-secondary"></div></div>
+      <div><div class="trophic-label">최상위 포식자</div><div class="species-grid" id="grid-apex"></div></div>
+    </div>
+    <div class="info-card">
+      <h3>선택된 생물</h3>
+      <div class="sel-chips" id="selChips"><span class="empty-msg">선택된 생물 없음</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn danger" id="btnRemove" disabled onclick="removeSelected()"><i class="ti ti-trash" aria-hidden="true"></i> 제거</button>
+      <button class="btn info" id="btnReport" disabled onclick="showReport()"><i class="ti ti-file-description" aria-hidden="true"></i> 리포트</button>
+      <button class="btn" onclick="resetAll()"><i class="ti ti-refresh" aria-hidden="true"></i> 초기화</button>
+    </div>
+    <div class="info-card">
+      <h3>영향 가중치 분석</h3>
+      <div id="effectArea"><div class="empty-msg">생물을 선택하면 영향을 분석합니다</div></div>
+    </div>
+    <div class="info-card">
+      <h3>개체수 변화</h3>
+      <div id="popArea"><div class="empty-msg">제거 후 변화가 표시됩니다</div></div>
+    </div>
+    <div class="info-card">
+      <h3>제거 기록</h3>
+      <div id="historyArea"><div class="empty-msg">아직 제거된 생물이 없습니다</div></div>
+    </div>
+  </div>
+</div>
+<div id="reportSection"></div>
+</div>
+
+<script>
+const SPECIES=[
+  {id:'oak',name:'참나무',emoji:'🌳',trophic:'producer',color:'#3B6D11',eats:[]},
+  {id:'grass',name:'풀',emoji:'🌿',trophic:'producer',color:'#639922',eats:[]},
+  {id:'berry',name:'열매',emoji:'🍓',trophic:'producer',color:'#D85A30',eats:[]},
+  {id:'acorn',name:'도토리',emoji:'🌰',trophic:'producer',color:'#BA7517',eats:[]},
+  {id:'rabbit',name:'토끼',emoji:'🐰',trophic:'primary',color:'#888780',eats:['grass','berry','acorn']},
+  {id:'deer',name:'사슴',emoji:'🦌',trophic:'primary',color:'#BA7517',eats:['grass','oak','berry']},
+  {id:'bee',name:'벌',emoji:'🐝',trophic:'primary',color:'#EF9F27',eats:['berry','grass']},
+  {id:'mouse',name:'쥐',emoji:'🐭',trophic:'primary',color:'#5F5E5A',eats:['acorn','grass','berry']},
+  {id:'fox',name:'여우',emoji:'🦊',trophic:'secondary',color:'#D85A30',eats:['rabbit','mouse']},
+  {id:'snake',name:'뱀',emoji:'🐍',trophic:'secondary',color:'#0F6E56',eats:['mouse','rabbit','bee']},
+  {id:'frog',name:'개구리',emoji:'🐸',trophic:'secondary',color:'#1D9E75',eats:['bee','mouse']},
+  {id:'hawk',name:'매',emoji:'🦅',trophic:'secondary',color:'#378ADD',eats:['rabbit','mouse','bee','frog']},
+  {id:'wolf',name:'늑대',emoji:'🐺',trophic:'apex',color:'#534AB7',eats:['deer','rabbit','fox']},
+  {id:'bear',name:'곰',emoji:'🐻',trophic:'apex',color:'#3C3489',eats:['deer','rabbit','berry','acorn','frog']},
+  {id:'eagle',name:'독수리',emoji:'🦅',trophic:'apex',color:'#185FA5',eats:['rabbit','mouse','snake','frog','hawk']},
+  {id:'owl',name:'올빼미',emoji:'🦉',trophic:'apex',color:'#993C1D',eats:['mouse','rabbit','frog','snake']},
+];
+const TROPHIC_COLORS={producer:'#639922',primary:'#BA7517',secondary:'#185FA5',apex:'#534AB7'};
+const TROPHIC_LABELS={producer:'생산자',primary:'1차 소비자',secondary:'2차 소비자',apex:'최상위 포식자'};
+const TROPHIC_KR={producer:'생산자',primary:'1차 소비자',secondary:'2차 소비자',apex:'최상위 포식자'};
+
+let state={
+  extinct:new Set(),
+  selected:new Set(),
+  populations:{},
+  nodes:{},
+  removalLog:[],
+  impactScores:{},
+};
+SPECIES.forEach(s=>{state.populations[s.id]=100;});
+
+const canvas=document.getElementById('webCanvas');
+const ctx=canvas.getContext('2d');
+let W,H;
+
+function resize(){
+  const rect=canvas.parentElement.getBoundingClientRect();
+  W=rect.width;H=420;
+  canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  canvas.style.width=W+'px';canvas.style.height=H+'px';
+  ctx.scale(devicePixelRatio,devicePixelRatio);
+  layoutNodes();draw();
+}
+
+function layoutNodes(){
+  const rows={apex:[],secondary:[],primary:[],producer:[]};
+  SPECIES.forEach(s=>{if(!state.extinct.has(s.id))rows[s.trophic].push(s.id);});
+  const yPositions={apex:70,secondary:170,primary:275,producer:375};
+  SPECIES.forEach(s=>{
+    const group=rows[s.trophic];
+    const idx=group.indexOf(s.id);
+    if(idx===-1){state.nodes[s.id]={x:-999,y:-999,r:24};return;}
+    const n=group.length;
+    const spacing=Math.min((W-60)/n,110);
+    const totalW=spacing*(n-1);
+    const startX=W/2-totalW/2;
+    state.nodes[s.id]={x:startX+idx*spacing,y:yPositions[s.trophic],r:26};
+  });
+}
+
+function computeImpactScores(){
+  const scores={};
+  if(state.selected.size===0){state.impactScores={};return;}
+  const selArr=[...state.selected];
+  const extSet=new Set([...state.extinct,...selArr]);
+  SPECIES.forEach(s=>{
+    if(extSet.has(s.id))return;
+    let score=0;
+    selArr.forEach(removedId=>{
+      const removed=SPECIES.find(x=>x.id===removedId);
+      if(!removed)return;
+      const isPrey=removed.eats.includes(s.id);
+      const isPredator=s.eats.includes(removedId);
+      if(isPrey){
+        const otherPreds=SPECIES.filter(x=>!extSet.has(x.id)&&x.id!==removedId&&x.eats.includes(s.id));
+        score+=otherPreds.length===0?3:1.2;
+      }
+      if(isPredator){
+        const altFood=s.eats.filter(p=>!extSet.has(p)&&p!==removedId);
+        score+=altFood.length===0?3:altFood.length===1?1.5:0.6;
+      }
+      const sharedPrey=removed.eats.filter(p=>s.eats.includes(p)&&!extSet.has(p));
+      if(sharedPrey.length>0)score+=0.4*sharedPrey.length;
+      if(removed.trophic==='producer')score+=0.5;
+      if(removed.trophic==='apex')score+=0.3;
+    });
+    if(score>0)scores[s.id]=score;
+  });
+  const vals=Object.values(scores);
+  if(vals.length===0){state.impactScores={};return;}
+  const max=Math.max(...vals);
+  const normalized={};
+  Object.entries(scores).forEach(([id,v])=>{normalized[id]=max>0?v/max:0;});
+  state.impactScores=normalized;
+}
+
+function impactColor(score){
+  if(score>=0.66)return'#E24B4A';
+  if(score>=0.33)return'#D85A30';
+  return'#EF9F27';
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const yPos={apex:70,secondary:170,primary:275,producer:375};
+  ['apex','secondary','primary','producer'].forEach(t=>{
+    ctx.save();ctx.font='11px var(--font-sans)';
+    ctx.fillStyle='rgba(128,128,128,0.5)';ctx.textAlign='left';
+    ctx.fillText(TROPHIC_LABELS[t],6,yPos[t]+4);ctx.restore();
+  });
+
+  SPECIES.forEach(pred=>{
+    if(state.extinct.has(pred.id))return;
+    const pn=state.nodes[pred.id];
+    pred.eats.forEach(preyId=>{
+      if(state.extinct.has(preyId))return;
+      const en=state.nodes[preyId];
+      if(!en||en.x<0)return;
+      const selArr=[...state.selected];
+      const isHL=selArr.length>0&&(state.selected.has(pred.id)||state.selected.has(preyId));
+      ctx.save();ctx.beginPath();
+      const mx=(pn.x+en.x)/2,my=(pn.y+en.y)/2-10;
+      ctx.moveTo(en.x,en.y+en.r);ctx.quadraticCurveTo(mx,my,pn.x,pn.y-pn.r);
+      ctx.strokeStyle=isHL?'#EF9F27':'#888';
+      ctx.lineWidth=isHL?2:1;ctx.globalAlpha=isHL?0.7:0.15;ctx.stroke();
+      const angle=Math.atan2(pn.y-pn.r-my,pn.x-mx);
+      const ax=pn.x-Math.cos(angle)*pn.r,ay=(pn.y-pn.r)-Math.sin(angle)*pn.r;
+      ctx.beginPath();ctx.moveTo(ax,ay);
+      ctx.lineTo(ax-8*Math.cos(angle-0.4),ay-8*Math.sin(angle-0.4));
+      ctx.lineTo(ax-8*Math.cos(angle+0.4),ay-8*Math.sin(angle+0.4));
+      ctx.closePath();ctx.fillStyle=isHL?'#EF9F27':'#888';ctx.fill();ctx.restore();
+    });
+  });
+
+  SPECIES.forEach(s=>{
+    const n=state.nodes[s.id];if(!n||n.x<0)return;
+    const isExtinct=state.extinct.has(s.id);
+    const isSelected=state.selected.has(s.id);
+    const impactScore=state.impactScores[s.id];
+    const hasImpact=impactScore!==undefined;
+    const pop=state.populations[s.id],popRatio=pop/100;
+    ctx.save();
+
+    const dispR=n.r*(0.6+0.4*Math.max(0.1,popRatio));
+
+    if(isSelected){
+      ctx.beginPath();ctx.arc(n.x,n.y,dispR+8,0,Math.PI*2);
+      ctx.fillStyle='#378ADD';ctx.globalAlpha=0.18;ctx.fill();ctx.globalAlpha=1;
+    }
+
+    if(hasImpact&&!isSelected){
+      const ic=impactColor(impactScore);
+      const pulseR=dispR+5+3*Math.sin(Date.now()/400);
+      ctx.beginPath();ctx.arc(n.x,n.y,pulseR,0,Math.PI*2);
+      ctx.strokeStyle=ic;ctx.lineWidth=2.5;ctx.globalAlpha=0.35;ctx.stroke();ctx.globalAlpha=1;
+    }
+
+    ctx.beginPath();ctx.arc(n.x,n.y,dispR,0,Math.PI*2);
+    if(isExtinct){ctx.fillStyle='#444';ctx.globalAlpha=0.3;}
+    else{ctx.fillStyle=s.color+'22';ctx.globalAlpha=1;}
+    ctx.fill();
+
+    ctx.beginPath();ctx.arc(n.x,n.y,dispR,0,Math.PI*2);
+    let strokeC,lw;
+    if(isExtinct){strokeC='#444';lw=1.5;}
+    else if(isSelected){strokeC='#378ADD';lw=3;}
+    else if(hasImpact){strokeC=impactColor(impactScore);lw=3;}
+    else{strokeC=s.color;lw=1.5;}
+    ctx.strokeStyle=strokeC;ctx.lineWidth=lw;ctx.globalAlpha=isExtinct?0.3:1;ctx.stroke();
+
+    ctx.font=`${Math.round(20*(0.7+0.3*Math.max(0.1,popRatio)))}px serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=isExtinct?0.2:1;
+    ctx.fillText(s.emoji,n.x,n.y-2);
+
+    ctx.font='10px var(--font-sans)';
+    ctx.fillStyle=isExtinct?'#888':(window.matchMedia('(prefers-color-scheme: dark)').matches?'#ccc':'#333');
+    ctx.globalAlpha=isExtinct?0.4:1;ctx.fillText(s.name,n.x,n.y+dispR+13);
+
+    if(!isExtinct&&popRatio!==1){
+      const barW=36,bx=n.x-barW/2,by=n.y+dispR+22;
+      ctx.fillStyle='#ddd';ctx.fillRect(bx,by,barW,4);
+      const fc=popRatio>1.3?'#639922':popRatio<0.4?'#E24B4A':'#EF9F27';
+      ctx.fillStyle=fc;ctx.fillRect(bx,by,barW*Math.min(2,popRatio),4);
+    }
+    ctx.restore();
+  });
+}
+
+let animFrame;
+function startPulseLoop(){
+  cancelAnimationFrame(animFrame);
+  function loop(){draw();animFrame=requestAnimationFrame(loop);}
+  loop();
+}
+function stopPulseLoop(){
+  cancelAnimationFrame(animFrame);
+  draw();
+}
+
+canvas.addEventListener('click',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  let clicked=null;
+  SPECIES.forEach(s=>{
+    if(state.extinct.has(s.id))return;
+    const n=state.nodes[s.id];if(!n||n.x<0)return;
+    if(Math.sqrt((mx-n.x)**2+(my-n.y)**2)<n.r+12)clicked=s.id;
+  });
+  if(clicked){
+    if(state.selected.has(clicked))state.selected.delete(clicked);
+    else state.selected.add(clicked);
+    computeImpactScores();
+    updateUI();
+    if(state.selected.size>0)startPulseLoop();
+    else{stopPulseLoop();}
+  }
+});
+
+function analyzeEffectsMulti(selectedIds){
+  const extSet=new Set([...state.extinct,...selectedIds]);
+  const effectMap={};
+  selectedIds.forEach(removedId=>{
+    const removed=SPECIES.find(s=>s.id===removedId);
+    if(!removed)return;
+    const predators=SPECIES.filter(s=>!extSet.has(s.id)&&s.eats.includes(removedId));
+    predators.forEach(pred=>{
+      const alt=pred.eats.filter(p=>!extSet.has(p));
+      if(!effectMap[pred.id]||effectMap[pred.id].priority<2){
+        if(alt.length===0)effectMap[pred.id]={id:pred.id,type:'bust',msg:`${pred.emoji} ${pred.name}: 먹이 완전 소실 → 급감 위험`,priority:2,delta:-0.55};
+        else if(alt.length===1&&!effectMap[pred.id])effectMap[pred.id]={id:pred.id,type:'warn',msg:`${pred.emoji} ${pred.name}: 먹이 감소, 대체 먹이에만 의존`,priority:1,delta:-0.25};
+      }
+    });
+    removed.eats.filter(p=>!extSet.has(p)).forEach(preyId=>{
+      const prey=SPECIES.find(s=>s.id===preyId);
+      const otherPred=SPECIES.filter(s=>!extSet.has(s.id)&&s.eats.includes(preyId));
+      if(!effectMap[preyId]){
+        if(otherPred.length===0)effectMap[preyId]={id:preyId,type:'boom',msg:`${prey.emoji} ${prey.name}: 모든 포식자 소실 → 급증`,priority:2,delta:+0.7};
+        else effectMap[preyId]={id:preyId,type:'boom',msg:`${prey.emoji} ${prey.name}: 포식 압력 감소 → 증가`,priority:1,delta:+0.3};
+      }
+    });
+  });
+  const effects=Object.values(effectMap);
+  const producerRemoved=selectedIds.some(id=>SPECIES.find(s=>s.id===id)?.trophic==='producer');
+  const apexRemoved=selectedIds.some(id=>SPECIES.find(s=>s.id===id)?.trophic==='apex');
+  if(producerRemoved)effects.push({id:null,type:'bust',msg:`⚠️ 생산자 제거: 먹이사슬 전체 불안정`,priority:3,delta:0});
+  if(apexRemoved)effects.push({id:null,type:'warn',msg:`⚠️ 최상위 포식자 제거: 영양폭포 발생 가능`,priority:3,delta:0});
+  return effects;
+}
+
+function buildSpeciesButtons(){
+  ['producer','primary','secondary','apex'].forEach(t=>{
+    const el=document.getElementById('grid-'+t);el.innerHTML='';
+    SPECIES.filter(s=>s.trophic===t).forEach(s=>{
+      const btn=document.createElement('button');
+      btn.className='sp-btn'+(state.extinct.has(s.id)?' extinct':'')+(state.selected.has(s.id)?' selected':'');
+      btn.id='spbtn-'+s.id;
+      btn.innerHTML=`<span class="sp-emoji">${s.emoji}</span><span>${s.name}</span>`;
+      btn.onclick=()=>{
+        if(state.extinct.has(s.id))return;
+        if(state.selected.has(s.id))state.selected.delete(s.id);
+        else state.selected.add(s.id);
+        computeImpactScores();updateUI();
+        if(state.selected.size>0)startPulseLoop();else stopPulseLoop();
+      };
+      el.appendChild(btn);
+    });
+  });
+}
+
+function updateSelChips(){
+  const c=document.getElementById('selChips');
+  if(state.selected.size===0){c.innerHTML='<span class="empty-msg">선택된 생물 없음</span>';return;}
+  c.innerHTML='';
+  [...state.selected].forEach(id=>{
+    const sp=SPECIES.find(s=>s.id===id);
+    const chip=document.createElement('div');chip.className='sel-chip';
+    chip.innerHTML=`${sp.emoji} ${sp.name}<span class="sel-chip-remove" onclick="removeChip('${id}')">×</span>`;
+    c.appendChild(chip);
+  });
+}
+
+function removeChip(id){
+  state.selected.delete(id);computeImpactScores();updateUI();
+  if(state.selected.size>0)startPulseLoop();else stopPulseLoop();
+}
+
+function updateUI(){
+  buildSpeciesButtons();updateSelChips();
+  const hasSel=state.selected.size>0&&[...state.selected].some(id=>!state.extinct.has(id));
+  document.getElementById('btnRemove').disabled=!hasSel;
+  document.getElementById('btnReport').disabled=!hasSel&&state.removalLog.length===0;
+
+  const ea=document.getElementById('effectArea');
+  if(state.selected.size===0){ea.innerHTML='<div class="empty-msg">생물을 선택하면 영향을 분석합니다</div>';return;}
+
+  const selArr=[...state.selected].filter(id=>!state.extinct.has(id));
+  const effects=analyzeEffectsMulti(selArr);
+
+  const impactEntries=Object.entries(state.impactScores).sort((a,b)=>b[1]-a[1]);
+  let html='';
+  if(impactEntries.length>0){
+    html+=`<div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px">영향 받는 생물 (가중치 순)</div>`;
+    html+=`<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px">`;
+    impactEntries.forEach(([id,score])=>{
+      const sp=SPECIES.find(s=>s.id===id);
+      const ic=impactColor(score);
+      const level=score>=0.66?'높음':score>=0.33?'중간':'낮음';
+      const barW=Math.round(score*100);
+      html+=`<div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:12px;min-width:68px;color:var(--color-text-primary)">${sp.emoji} ${sp.name}</span>
+        <div style="flex:1;height:6px;background:var(--color-border-tertiary);border-radius:3px;overflow:hidden">
+          <div style="width:${barW}%;height:100%;background:${ic};border-radius:3px"></div>
+        </div>
+        <span style="font-size:11px;color:${ic};min-width:28px;text-align:right;font-weight:500">${level}</span>
+      </div>`;
+    });
+    html+='</div>';
+  }
+  if(effects.length>0){
+    html+=`<div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px">세부 영향</div>`;
+    html+=`<div class="effect-list">`;
+    effects.forEach(ef=>{html+=`<div class="effect-item ${ef.type}">${ef.msg}</div>`;});
+    html+='</div>';
+  }
+  if(!html)html='<div class="empty-msg">직접 영향을 받는 생물이 없습니다</div>';
+  ea.innerHTML=html;
+  updatePopBars();updateHistory();
+}
+
+function updatePopBars(){
+  const pa=document.getElementById('popArea');
+  const relevant=SPECIES.filter(s=>!state.extinct.has(s.id)&&state.populations[s.id]!==100);
+  if(relevant.length===0){pa.innerHTML='<div class="empty-msg">제거 후 변화가 표시됩니다</div>';return;}
+  let html='';
+  relevant.forEach(s=>{
+    const pop=state.populations[s.id];
+    const color=pop>130?'#639922':pop<50?'#E24B4A':'#EF9F27';
+    const label=pop>100?`+${Math.round(pop-100)}%`:`${Math.round(pop-100)}%`;
+    html+=`<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px"><span>${s.emoji} ${s.name}</span><span style="color:${color};font-weight:500">${label}</span></div>`;
+    html+=`<div class="pop-bar"><div class="pop-fill" style="width:${Math.min(100,Math.min(200,pop)/2)}%;background:${color}"></div></div>`;
+  });
+  pa.innerHTML=html;
+}
+
+function updateHistory(){
+  const ha=document.getElementById('historyArea');
+  if(state.removalLog.length===0){ha.innerHTML='<div class="empty-msg">아직 제거된 생물이 없습니다</div>';return;}
+  let html='<div class="history-list">';
+  [...state.removalLog].reverse().forEach(entry=>{
+    const ids=Array.isArray(entry)?entry:[entry];
+    const label=ids.map(id=>{const sp=SPECIES.find(s=>s.id===id);return sp?sp.emoji+' '+sp.name:id;}).join(', ');
+    html+=`<div class="history-item"><span style="font-size:11px">${label}</span><button class="btn" style="font-size:11px;padding:2px 8px" onclick="showReportFor(${JSON.stringify(ids)})"><i class="ti ti-file-description" aria-hidden="true"></i> 리포트</button></div>`;
+  });
+  html+='</div>';
+  ha.innerHTML=html;
+}
+
+function removeSelected(){
+  const selArr=[...state.selected].filter(id=>!state.extinct.has(id));
+  if(selArr.length===0)return;
+  const effects=analyzeEffectsMulti(selArr);
+  const appliedDelta={};
+  effects.forEach(ef=>{if(ef.id)appliedDelta[ef.id]=(appliedDelta[ef.id]||0)+ef.delta;});
+  selArr.forEach(id=>{state.extinct.add(id);state.populations[id]=0;});
+  Object.entries(appliedDelta).forEach(([id,delta])=>{
+    state.populations[id]=Math.max(5,Math.min(200,state.populations[id]+delta*100));
+  });
+  let changed=true,iter=0;
+  while(changed&&iter<5){
+    changed=false;
+    SPECIES.forEach(s=>{
+      if(state.extinct.has(s.id)||s.trophic==='producer')return;
+      const avail=s.eats.filter(p=>!state.extinct.has(p));
+      if(avail.length===0&&s.eats.length>0&&state.populations[s.id]>15){state.populations[s.id]=Math.max(5,state.populations[s.id]*0.3);changed=true;}
+    });iter++;
+  }
+  state.removalLog.push(selArr.length===1?selArr[0]:selArr);
+  const reportHTML=generateReport(selArr);
+  state.selected.clear();state.impactScores={};
+  layoutNodes();stopPulseLoop();updateUI();
+  document.getElementById('reportSection').innerHTML=reportHTML;
+  document.getElementById('reportSection').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function generateReport(removedIds){
+  const ids=Array.isArray(removedIds)?removedIds:[removedIds];
+  const removedSpecies=ids.map(id=>SPECIES.find(s=>s.id===id)).filter(Boolean);
+  const effects=analyzeEffectsMulti(ids);
+  const boom=effects.filter(e=>e.type==='boom'&&e.id);
+  const bust=effects.filter(e=>e.type==='bust'&&e.id);
+  const warn=effects.filter(e=>e.type==='warn'&&e.id);
+  const now=new Date();
+  const dateStr=`${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+  const extCount=[...state.extinct].length;
+  const targetLabel=removedSpecies.map(s=>s.emoji+' '+s.name).join(', ');
+
+  const riskScore=(bust.length*2+warn.length+boom.length*0.5)+(removedSpecies.some(s=>s.trophic==='producer')?3:0)+(removedSpecies.some(s=>s.trophic==='apex')?2:0)+ids.length*0.5;
+  const risk=riskScore>=5?'high':riskScore>=2?'mid':'low';
+  const riskLabel={high:'위험',mid:'주의',low:'안정'};
+  const riskClass={high:'risk-high',mid:'risk-mid',low:'risk-low'};
+
+  let popRows='';
+  [...boom,...bust,...warn].filter(e=>e.id).forEach(ef=>{
+    const sp=SPECIES.find(s=>s.id===ef.id);
+    const pctChange=ef.type==='boom'?(ef.delta>0.5?'+70%':'+30%'):(ef.type==='bust'?'-55%':'-25%');
+    const bt=ef.type==='boom'?'up':ef.type==='bust'?'down':'warn';
+    const bl=ef.type==='boom'?'증가':ef.type==='bust'?'급감':'감소';
+    popRows+=`<tr><td>${sp.emoji} ${sp.name}</td><td><span class="badge neutral">${TROPHIC_KR[sp.trophic]}</span></td><td><span class="badge ${bt}">${bl}</span></td><td style="font-weight:500">${pctChange}</td></tr>`;
+  });
+  if(!popRows)popRows=`<tr><td colspan="4" style="color:var(--color-text-tertiary);text-align:center">직접 영향을 받는 종이 없습니다</td></tr>`;
+
+  const trophicCounts={producer:0,primary:0,secondary:0,apex:0};
+  removedSpecies.forEach(s=>trophicCounts[s.trophic]++);
+  const summaryParts=[];
+  if(trophicCounts.producer>0)summaryParts.push('생산자 제거로 먹이사슬 에너지 기반이 약화됩니다');
+  if(trophicCounts.apex>0)summaryParts.push('최상위 포식자 제거로 하위 개체의 영양폭포가 예상됩니다');
+  if(trophicCounts.primary>0)summaryParts.push('1차 소비자 제거로 생산자와 2차 소비자 연결이 끊깁니다');
+  if(trophicCounts.secondary>0)summaryParts.push('2차 소비자 제거로 먹이사슬 중간 단계가 변화합니다');
+  if(ids.length>1)summaryParts.push(`총 ${ids.length}종을 동시에 제거하여 복합 효과가 발생합니다`);
+  const summary=summaryParts.join('. ')+(summaryParts.length?'.':'영향이 제한적입니다.');
+
+  return`<div class="report-overlay">
+  <div class="report-header">
+    <div class="report-header-left">
+      <i class="ti ti-file-description" style="font-size:16px;color:var(--color-text-secondary)" aria-hidden="true"></i>
+      <div>
+        <div class="report-title">생태계 영향 리포트</div>
+        <div class="report-meta">${dateStr} · 제거: ${targetLabel} · 누적 ${extCount}종 소멸</div>
+      </div>
+    </div>
+    <div class="report-actions">
+      <button class="btn" onclick="printReport()" style="font-size:12px;padding:5px 10px"><i class="ti ti-printer" aria-hidden="true"></i> 인쇄</button>
+      <button class="btn" onclick="copyReport()" style="font-size:12px;padding:5px 10px"><i class="ti ti-copy" aria-hidden="true"></i> 복사</button>
+    </div>
+  </div>
+  <div class="report-body" id="reportBody">
+    <div class="report-section">
+      <div class="report-section-title">종합 요약</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        ${removedSpecies.map(s=>`<span style="font-size:22px">${s.emoji}</span><span style="font-size:13px;font-weight:500;color:var(--color-text-primary)">${s.name}</span><span style="font-size:11px;color:var(--color-text-secondary)">(${TROPHIC_KR[s.trophic]})</span>`).join('<span style="color:var(--color-text-tertiary);margin:0 2px">+</span>')}
+        <span class="risk-badge ${riskClass[risk]}" style="margin-left:4px">생태 위험도: ${riskLabel[risk]}</span>
+      </div>
+      <div class="report-summary">${summary}</div>
+    </div>
+    <div class="report-section">
+      <div class="report-section-title">영향 통계</div>
+      <div class="stat-row">
+        <div class="stat-card"><div class="stat-num" style="color:var(--color-text-success)">${boom.length}</div><div class="stat-label">개체수 증가 종</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--color-text-danger)">${bust.length}</div><div class="stat-label">개체수 급감 종</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--color-text-warning)">${warn.length}</div><div class="stat-label">주의 필요 종</div></div>
+      </div>
+    </div>
+    <div class="report-section">
+      <div class="report-section-title">종별 개체수 변화 예측</div>
+      <table class="report-table"><thead><tr><th>생물</th><th>분류</th><th>변화</th><th>예상 증감</th></tr></thead><tbody>${popRows}</tbody></table>
+    </div>
+    <div class="report-section">
+      <div class="report-section-title">먹이 관계 요약</div>
+      ${removedSpecies.map(s=>`<div style="font-size:12px;color:var(--color-text-secondary);line-height:1.8;margin-bottom:4px">
+        <strong style="color:var(--color-text-primary)">${s.emoji} ${s.name}</strong> —
+        ${s.eats.length>0?`먹이: ${s.eats.map(id=>{const sp=SPECIES.find(x=>x.id===id);return sp?sp.emoji+sp.name:id;}).join(', ')}`:' 먹이 없음 (생산자)'}
+        · 포식자: ${(()=>{const preds=SPECIES.filter(x=>x.eats.includes(s.id));return preds.length>0?preds.map(x=>x.emoji+x.name).join(', '):'없음';})()}
+      </div>`).join('')}
+    </div>
+    <div style="margin-top:16px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);font-size:11px;color:var(--color-text-tertiary)">
+      이 리포트는 단순화된 먹이그물 모델을 기반으로 하며 실제 생태계 변화와 다를 수 있습니다.
+    </div>
+  </div>
+</div>`;
+}
+
+function showReport(){
+  const selArr=[...state.selected].filter(id=>!state.extinct.has(id));
+  const target=selArr.length>0?selArr:(state.removalLog.length>0?[state.removalLog[state.removalLog.length-1]].flat():null);
+  if(!target)return;
+  document.getElementById('reportSection').innerHTML=generateReport(target);
+  document.getElementById('reportSection').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function showReportFor(ids){
+  document.getElementById('reportSection').innerHTML=generateReport(ids);
+  document.getElementById('reportSection').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function printReport(){
+  const body=document.getElementById('reportBody');if(!body)return;
+  const w=window.open('','_blank','width=700,height=900');
+  w.document.write(`<html><head><title>생태계 영향 리포트</title><style>*{box-sizing:border-box;font-family:sans-serif;margin:0;padding:0;}body{padding:32px;color:#222;font-size:13px;line-height:1.6;}.report-section{margin-bottom:20px;}.report-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#666;padding-bottom:4px;border-bottom:1px solid #e0e0e0;margin-bottom:10px;}.stat-row{display:flex;gap:12px;margin-bottom:12px;}.stat-card{flex:1;background:#f5f5f5;border-radius:8px;padding:10px;text-align:center;}.stat-num{font-size:22px;font-weight:600;}.stat-label{font-size:11px;color:#666;margin-top:2px;}table{width:100%;border-collapse:collapse;font-size:12px;}th{text-align:left;padding:6px 8px;border-bottom:1px solid #e0e0e0;font-weight:500;color:#666;}td{padding:6px 8px;border-bottom:1px solid #f0f0f0;}.badge{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:500;}.up{background:#e6f4e8;color:#2d7d3a;}.down{background:#fde8e8;color:#b71c1c;}.warn{background:#fff3e0;color:#e65100;}.neutral{background:#f0f0f0;color:#555;}.risk-badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:500;}.risk-high{background:#fde8e8;color:#b71c1c;}.risk-mid{background:#fff3e0;color:#e65100;}.risk-low{background:#e6f4e8;color:#2d7d3a;}.report-summary{padding:10px 12px;background:#f8f8f8;border-left:3px solid #ccc;font-size:13px;}</style></head><body>`+body.innerHTML+`</body></html>`);
+  w.document.close();setTimeout(()=>w.print(),400);
+}
+
+function copyReport(){
+  const body=document.getElementById('reportBody');if(!body)return;
+  navigator.clipboard.writeText(body.innerText||body.textContent).then(()=>{
+    const btn=event.target.closest('button');const orig=btn.innerHTML;
+    btn.innerHTML='<i class="ti ti-check"></i> 복사됨';
+    setTimeout(()=>{btn.innerHTML=orig;},1500);
+  }).catch(()=>alert('복사에 실패했습니다'));
+}
+
+function resetAll(){
+  state.extinct.clear();state.selected.clear();state.removalLog=[];state.impactScores={};
+  SPECIES.forEach(s=>{state.populations[s.id]=100;});
+  document.getElementById('reportSection').innerHTML='';
+  stopPulseLoop();layoutNodes();updateUI();
+}
+
+function buildLegend(){
+  const leg=document.getElementById('legend');
+  Object.entries(TROPHIC_LABELS).forEach(([t,label])=>{
+    leg.innerHTML+=`<div class="leg-item"><div class="leg-dot" style="background:${TROPHIC_COLORS[t]}"></div><span>${label}</span></div>`;
+  });
+}
+
+buildLegend();buildSpeciesButtons();
+const ro=new ResizeObserver(resize);ro.observe(canvas.parentElement);
+setTimeout(resize,50);
+</script>
